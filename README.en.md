@@ -25,14 +25,6 @@ A web demo featuring a built-in track, local audio file upload, microphone input
 
 [Try the demo](https://kmgcc.github.io/apple-like-waves/)
 
-## Used in Muci
-
-<a href="https://player.kmgccc.cn"><img src="demo/src/assets/muci-icon.png" width="48" height="48" alt="" align="middle"> <strong>Muci</strong></a>
-
-An open-source macOS music player with a focus on visual expression. Its live spectrum is rendered with apple-like-waves.
-
-[Website](https://player.kmgccc.cn) &nbsp; <a href="https://github.com/kmgcc/Muci"><img src="demo/src/assets/github.svg" width="16" height="16" alt="" align="middle"> GitHub</a>
-
 ## Getting Started
 
 ### Swift
@@ -158,9 +150,19 @@ The analyzer computes a 2048-point Hann-windowed FFT on incoming PCM audio and m
 
 Swift and Web implementations share the same algorithm and default parameters ([spec/default-tuning.json](spec/default-tuning.json)). For mathematical derivations and parameters, see [docs/ALGORITHM.md](docs/ALGORITHM.md).
 
-## Related Project
+## Related Projects
 
-[**MelismaKit-iOS**](https://github.com/kmgcc/melismakit-ios) is a native iOS component for Apple Music-style lyrics animations. It supports word-by-word highlighting, spring scrolling, duets, backing vocals, translations, and pronunciation guides in SwiftUI and UIKit.
+<p>
+  <a href="https://player.kmgccc.cn"><img src="demo/src/assets/muci-icon.png" width="24" height="24" alt="Muci website" align="middle"></a> <strong>Muci</strong>
+  &nbsp; <a href="https://player.kmgccc.cn">Website</a> &nbsp; <a href="https://github.com/kmgcc/Muci"><img src="demo/src/assets/github.svg" width="14" height="14" alt="" align="middle"> GitHub</a><br>
+  An open-source macOS music player focused on visual expression, with a live spectrum powered by apple-like-waves.
+</p>
+
+<p>
+  <a href="https://github.com/kmgcc/melismakit-ios"><img src="demo/src/assets/melismakit-icon.svg" width="24" height="24" alt="MelismaKit-iOS GitHub" align="middle"></a> <strong>MelismaKit-iOS</strong>
+  &nbsp; <a href="https://github.com/kmgcc/melismakit-ios"><img src="demo/src/assets/github.svg" width="14" height="14" alt="" align="middle"> GitHub</a><br>
+  A native Apple Music-style lyrics component for iOS. It supports SwiftUI and UIKit, with word-by-word highlighting, spring scrolling, duets, backing vocals, translations, and pronunciation guides.
+</p>
 
 ## License
 
