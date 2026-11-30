@@ -25,6 +25,14 @@ apple-like-waves (alwave) 将实时音频转换为带弹簧物理动效的胶囊
 
 [打开在线演示](https://kmgcc.github.io/apple-like-waves/)
 
+## 使用案例
+
+<a href="https://player.kmgccc.cn"><img src="demo/src/assets/muci-icon.png" width="48" height="48" alt="" align="middle"> <strong>Muci</strong></a>
+
+一款注重艺术表达的开源 macOS 音乐播放器，使用 apple-like-waves 呈现实时频谱。
+
+[访问官网](https://player.kmgccc.cn) &nbsp; <a href="https://github.com/kmgcc/Muci"><img src="demo/src/assets/github.svg" width="16" height="16" alt="" align="middle"> GitHub</a>
+
 ## 使用说明
 
 ### Swift
@@ -149,6 +157,10 @@ requestAnimationFrame(render);
 分析器对输入的 PCM 样本执行 2048 点 Hann 窗加窗实数快速傅里叶变换，并将频谱映射至对数八度频段。各频段能量经过标定，并结合最近 3 步分析帧的历史加权均值与慢跟随音量门限进行瞬态起音加成。显示层采用受阻尼二阶谐振子物理模型驱动胶囊高度与宽度，在帧率变动时保持平滑过渡。
 
 Swift 与 Web 实现共享相同的计算逻辑与默认参数（[spec/default-tuning.json](spec/default-tuning.json)）。数学推导与参数细节详见 [docs/ALGORITHM.md](docs/ALGORITHM.md)。
+
+## 相关项目
+
+[**MelismaKit-iOS**](https://github.com/kmgcc/melismakit-ios) 是一款 Apple Music 风格的 iOS 原生歌词动画组件，支持逐字高亮、弹簧滚动、对唱与伴唱，以及翻译和注音，可用于 SwiftUI 和 UIKit。
 
 ## 许可证
 
