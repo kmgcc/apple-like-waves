@@ -17,7 +17,7 @@ importers:
 
   packages/canvas:
     dependencies:
-      '@alwave/core':
+      '@apple-like-waves/core':
         specifier: workspace:*
         version: link:../core
 

@@ -16,8 +16,8 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@alwave/core": ["../web/packages/core/src/index.ts", "../web/packages/core/src"],
-      "@alwave/canvas": ["../web/packages/canvas/src/index.ts", "../web/packages/canvas/src"]
+      "@apple-like-waves/core": ["../web/packages/core/src/index.ts", "../web/packages/core/src"],
+      "@apple-like-waves/canvas": ["../web/packages/canvas/src/index.ts", "../web/packages/canvas/src"]
     }
   },
   "include": ["src"]

@@ -86,20 +86,17 @@ let bandCount = SpectrumAnalyzer.recommendedBandCount(width: view.bounds.width)
 
 ### Web
 
-Web 依赖包（`@alwave/core` 与 `@alwave/canvas`）位于本仓库的 `web/` 工作区。如需在项目中使用，可克隆并在本地构建：
+通过 npm 安装核心分析与 Canvas 渲染包：
 
 ```bash
-git clone https://github.com/kmgcc/apple-like-waves.git
-cd apple-like-waves/web
-pnpm install
-pnpm build
+npm install @apple-like-waves/core @apple-like-waves/canvas
 ```
 
 在前端项目中引入对应包：
 
 ```typescript
-import { createSpectrumAnalyzer, recommendedBandCount } from "@alwave/core";
-import { AlwaveCanvasRenderer } from "@alwave/canvas";
+import { createSpectrumAnalyzer, recommendedBandCount } from "@apple-like-waves/core";
+import { AlwaveCanvasRenderer } from "@apple-like-waves/canvas";
 
 // 初始化分析器
 const analyzer = createSpectrumAnalyzer({

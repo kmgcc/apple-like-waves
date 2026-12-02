@@ -11,8 +11,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@alwave/core": path.resolve(__dirname, "packages/core/src/index.ts"),
-      "@alwave/canvas": path.resolve(__dirname, "packages/canvas/src/index.ts"),
+      "@apple-like-waves/core": path.resolve(__dirname, "packages/core/src/index.ts"),
+      "@apple-like-waves/canvas": path.resolve(__dirname, "packages/canvas/src/index.ts"),
     },
   },
 });

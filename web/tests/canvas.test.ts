@@ -4,7 +4,7 @@ import {
   CapsuleSpringFollower,
   CapsuleMetrics,
   AlwaveCanvasRenderer,
-} from "@alwave/canvas";
+} from "@apple-like-waves/canvas";
 
 describe("CapsuleSpringSolver", () => {
   it("simulates underdamped step with slight overshoot", () => {

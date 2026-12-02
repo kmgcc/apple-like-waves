@@ -3,11 +3,11 @@ import {
   DEFAULT_TUNING_PROFILE,
   recommendedBandCount,
   SpectrumAnalyzer,
-} from "@alwave/core";
+} from "@apple-like-waves/core";
 import {
   AlwaveCanvasRenderer,
   WebAudioBridge,
-} from "@alwave/canvas";
+} from "@apple-like-waves/canvas";
 
 // --- 状态定义 ---
 type AudioSourceType = "preset" | "file" | "mic";

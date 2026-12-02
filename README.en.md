@@ -86,20 +86,17 @@ let bandCount = SpectrumAnalyzer.recommendedBandCount(width: view.bounds.width)
 
 ### Web
 
-The web packages (`@alwave/core` and `@alwave/canvas`) are located in the `web/` workspace of this repository. Clone and build the packages locally:
+Install the core analyzer and Canvas renderer packages from npm:
 
 ```bash
-git clone https://github.com/kmgcc/apple-like-waves.git
-cd apple-like-waves/web
-pnpm install
-pnpm build
+npm install @apple-like-waves/core @apple-like-waves/canvas
 ```
 
-Then import from the packages in your project:
+Import from the packages in your project:
 
 ```typescript
-import { createSpectrumAnalyzer, recommendedBandCount } from "@alwave/core";
-import { AlwaveCanvasRenderer } from "@alwave/canvas";
+import { createSpectrumAnalyzer, recommendedBandCount } from "@apple-like-waves/core";
+import { AlwaveCanvasRenderer } from "@apple-like-waves/canvas";
 
 // Create analyzer instance
 const analyzer = createSpectrumAnalyzer({

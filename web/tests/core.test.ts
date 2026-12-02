@@ -7,7 +7,7 @@ import {
   SpectrumAnalyzer,
   createSpectrumAnalyzer,
   recommendedBandCount,
-} from "@alwave/core";
+} from "@apple-like-waves/core";
 
 describe("TuningProfile", () => {
   it("has valid default parameters matching canonical spec", () => {

@@ -1,6 +1,6 @@
 {
-  "name": "@alwave/core",
-  "version": "1.0.0",
+  "name": "@apple-like-waves/core",
+  "version": "1.1.0",
   "description": "Zero-dependency pure DSP core for alwave (apple-like-waves) audio spectrum analysis",
   "type": "module",
   "main": "./dist/index.js",
@@ -18,6 +18,29 @@
   "files": [
     "dist",
     "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "kmgcc",
+  "homepage": "https://kmgcc.github.io/apple-like-waves/",
+  "bugs": {
+    "url": "https://github.com/kmgcc/apple-like-waves/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kmgcc/apple-like-waves.git",
+    "directory": "web/packages/core"
+  },
+  "keywords": [
+    "audio",
+    "spectrum",
+    "visualizer",
+    "fft",
+    "dsp",
+    "apple",
+    "capsule",
+    "typescript"
   ],
   "license": "MIT"
 }

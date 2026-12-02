@@ -1,6 +1,6 @@
 {
-  "name": "@alwave/canvas",
-  "version": "1.0.0",
+  "name": "@apple-like-waves/canvas",
+  "version": "1.1.0",
   "description": "HTML5 Canvas renderer and 2nd-order spring physics solver for alwave (apple-like-waves)",
   "type": "module",
   "main": "./dist/index.js",
@@ -16,11 +16,35 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@alwave/core": "workspace:*"
+    "@apple-like-waves/core": "workspace:*"
   },
   "files": [
     "dist",
     "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "kmgcc",
+  "homepage": "https://kmgcc.github.io/apple-like-waves/",
+  "bugs": {
+    "url": "https://github.com/kmgcc/apple-like-waves/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kmgcc/apple-like-waves.git",
+    "directory": "web/packages/canvas"
+  },
+  "keywords": [
+    "audio",
+    "spectrum",
+    "visualizer",
+    "canvas",
+    "web-audio",
+    "spring",
+    "apple",
+    "capsule",
+    "typescript"
   ],
   "license": "MIT"
 }

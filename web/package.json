@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter \"@alwave/*\" build",
+    "build": "pnpm --filter \"@apple-like-waves/*\" build",
     "test": "vitest run"
   },
   "devDependencies": {

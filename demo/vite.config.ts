@@ -11,11 +11,11 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: '@alwave/core',
+        find: '@apple-like-waves/core',
         replacement: fs.existsSync(coreSrc) ? coreSrc : path.resolve(__dirname, '../web/packages/core'),
       },
       {
-        find: '@alwave/canvas',
+        find: '@apple-like-waves/canvas',
         replacement: fs.existsSync(canvasSrc) ? canvasSrc : path.resolve(__dirname, '../web/packages/canvas'),
       },
     ],
