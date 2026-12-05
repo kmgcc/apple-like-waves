@@ -154,6 +154,44 @@ final class SpectrumCoreTests: XCTestCase {
         XCTAssertGreaterThan(out2[3], out1[3])
     }
 
+    func testFoldBands() {
+        XCTAssertEqual(foldBands([0.3, 0.4], count: 1)[0], Float(((0.09 + 0.16) / 2.0).squareRoot()), accuracy: 1e-6)
+        // 3 -> 2: bar 0 covers band 0 fully and half of band 1
+        let out = foldBands([1.0, 0.0, 0.5], count: 2)
+        XCTAssertEqual(out[0], Float((1.0 / 1.5).squareRoot()), accuracy: 1e-6)
+        XCTAssertEqual(out[1], Float((0.25 / 1.5).squareRoot()), accuracy: 1e-6)
+        XCTAssertEqual(foldBands([0.1, 0.2], count: 5), [0.1, 0.2])
+    }
+
+    func testBandModeFolding() {
+        let sampleRate = 44100.0
+        func run(_ bandCount: Int, _ mode: BandMode) -> [Float] {
+            let analyzer = SpectrumAnalyzer(bandCount: bandCount, sampleRate: sampleRate, bandMode: mode)
+            var out: [Float] = []
+            var phase = 0
+            for _ in 0..<30 {
+                // 70 Hz sits just above the exact layout's first band (40–64.6 Hz, one FFT bin)
+                let pcm = (0..<735).map { i in
+                    Float(0.3 * sin(2.0 * Double.pi * 70.0 * Double(phase + i) / sampleRate))
+                }
+                phase += 735
+                analyzer.pushSamples(pcm)
+                out = analyzer.step(dt: 1.0 / 60.0)
+            }
+            return out
+        }
+
+        XCTAssertEqual(SpectrumAnalyzer(bandCount: 21).bandMode, .folded)
+        let folded = run(21, .folded)
+        let exact = run(21, .exact)
+        XCTAssertEqual(folded.count, 21)
+        XCTAssertEqual(exact.count, 21)
+        XCTAssertGreaterThan(folded[0], exact[0] * 2)
+        XCTAssertGreaterThan(folded[0], 0.3)
+        XCTAssertEqual(run(6, .folded), run(6, .exact))
+        XCTAssertEqual(run(36, .folded), run(36, .exact))
+    }
+
     struct GoldenVectorStep: Codable {
         let stepIndex: Int
         let pcm: [Float]

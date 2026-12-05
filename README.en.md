@@ -130,6 +130,7 @@ requestAnimationFrame(render);
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `bandCount` | `Int` / `number` | `6` | Number of frequency bands (6–36) |
+| `bandMode` | `BandMode` / `"folded" \| "exact"` | `.folded` / `"folded"` | How 7–35 bands are produced: `folded` analyzes 36 fine bands and merges them by quadratic mean; `exact` splits the spectrum into exactly that many bands |
 | `sampleRate` | `Double` / `number` | `48000` | Input PCM sample rate in Hz |
 | `inputGain` | `Double` / `number` | `1.0` | Pre-analysis input gain multiplier |
 | `reactivity` | `Double` / `number` | `1.0` | Attack boost multiplier for transients |

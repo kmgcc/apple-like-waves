@@ -130,6 +130,7 @@ requestAnimationFrame(render);
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `bandCount` | `Int` / `number` | `6` | 频段数量（支持 6–36） |
+| `bandMode` | `BandMode` / `"folded" \| "exact"` | `.folded` / `"folded"` | 7–35 段的生成方式：`folded` 按 36 段细分析后以平方平均并入，`exact` 直接切成所需段数 |
 | `sampleRate` | `Double` / `number` | `48000` | 输入 PCM 采样率（Hz） |
 | `inputGain` | `Double` / `number` | `1.0` | 分析前输入增益倍率 |
 | `reactivity` | `Double` / `number` | `1.0` | 瞬态起音加成倍率 |
