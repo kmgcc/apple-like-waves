@@ -6,7 +6,6 @@ import {
   RealFFT,
   SpectrumAnalyzer,
   createSpectrumAnalyzer,
-  foldBands,
   recommendedBandCount,
 } from "@apple-like-waves/core";
 
@@ -133,58 +132,36 @@ describe("SpectrumAnalyzer inputGain", () => {
   });
 });
 
-describe("foldBands", () => {
-  it("takes the quadratic mean of the covered source bands", () => {
-    expect(foldBands([0.3, 0.4], 1)[0]).toBeCloseTo(Math.sqrt((0.09 + 0.16) / 2), 9);
-    // 3 -> 2: bar 0 covers band 0 fully and half of band 1
-    const out = foldBands([1.0, 0.0, 0.5], 2);
-    expect(out[0]).toBeCloseTo(Math.sqrt(1.0 / 1.5), 9);
-    expect(out[1]).toBeCloseTo(Math.sqrt((0.25 * 1.0) / 1.5), 9);
+describe("BandLayout.adaptiveLowEdge", () => {
+  it("raises the low edge as bars narrow, capped at 60 Hz", () => {
+    expect(BandLayout.adaptiveLowEdge(6, 40)).toBe(40);
+    expect(BandLayout.adaptiveLowEdge(7, 40)).toBeCloseTo(40, 0);
+    expect(Math.abs(BandLayout.adaptiveLowEdge(12, 40) - 52)).toBeLessThan(1);
+    expect(BandLayout.adaptiveLowEdge(18, 40)).toBe(60);
+    expect(BandLayout.adaptiveLowEdge(36, 40)).toBe(60);
+    for (const count of [7, 9, 12, 18, 21, 36]) {
+      const layout = BandLayout.make(count, 44100 / 2048);
+      expect(layout.count).toBe(count);
+      expect(layout.edges[1]).toBeCloseTo(81, 9);
+    }
   });
 
-  it("returns values unchanged when there are not more of them than count", () => {
-    expect(foldBands([0.1, 0.2], 2)).toEqual([0.1, 0.2]);
-    expect(foldBands([0.1, 0.2], 5)).toEqual([0.1, 0.2]);
-  });
-});
-
-describe("SpectrumAnalyzer bandMode", () => {
-  const sampleRate = 44100;
-  const run = (options: Parameters<typeof createSpectrumAnalyzer>[0]): number[] => {
-    const analyzer = createSpectrumAnalyzer({ sampleRate, ...options });
+  it("keeps the first bar on the kick at wide counts", () => {
+    const sampleRate = 44100;
+    const analyzer = createSpectrumAnalyzer({ bandCount: 21, sampleRate });
     let out: number[] = [];
     let phase = 0;
     for (let s = 0; s < 30; s++) {
-      const pcm = new Float32Array(735);
-      for (let i = 0; i < pcm.length; i++) {
-        // 70 Hz sits just above the exact layout's first band (40–64.6 Hz, one FFT bin)
-        pcm[i] = 0.3 * Math.sin((2.0 * Math.PI * 70 * (phase + i)) / sampleRate);
-      }
-      phase += pcm.length;
+      // 70 Hz sat above the old first bar (40–64.6 Hz, one FFT bin) at this count.
+      const pcm = Array.from({ length: 735 }, (_, i) =>
+        0.3 * Math.sin((2 * Math.PI * 70 * (phase + i)) / sampleRate)
+      );
+      phase += 735;
       analyzer.pushSamples(pcm);
-      out = analyzer.step(1 / 60);
+      out = Array.from(analyzer.step(1 / 60));
     }
-    return out;
-  };
-
-  it("defaults to folded and returns the requested count", () => {
-    const analyzer = createSpectrumAnalyzer({ bandCount: 21 });
-    expect(analyzer.bandMode).toBe("folded");
-    expect(run({ bandCount: 21 }).length).toBe(21);
-    expect(run({ bandCount: 21, bandMode: "exact" }).length).toBe(21);
-  });
-
-  it("lets bass just above the narrowest band still lift the first bar", () => {
-    const folded = run({ bandCount: 21 });
-    const exact = run({ bandCount: 21, bandMode: "exact" });
-    expect(folded[0]).toBeGreaterThan(exact[0] * 2);
-    expect(folded[0]).toBeGreaterThan(0.3);
-  });
-
-  it("leaves 6 and 36 bands identical in both modes", () => {
-    for (const bandCount of [6, 36]) {
-      expect(run({ bandCount })).toEqual(run({ bandCount, bandMode: "exact" }));
-    }
+    expect(out.length).toBe(21);
+    expect(out[0]).toBeGreaterThan(0.3);
   });
 });
 

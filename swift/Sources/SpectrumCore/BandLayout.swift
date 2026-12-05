@@ -69,9 +69,34 @@ public struct BandLayout: Sendable, Equatable {
         return v[5]
     }
 
+    /// Highest display low edge the band count can push to. 60–81 Hz always holds an FFT bin
+    /// on the kick-drum fundamental.
+    public static let adaptiveLowEdgeCeiling: Double = 60.0
+
+    /// Display low edge for `n` bands: the first bar spans as many octaves as an average bar,
+    /// so the edge rises as bars narrow — 40 Hz at 7 bands, about 52 Hz at 12, capped at
+    /// `adaptiveLowEdgeCeiling` from 18 on. Left at 40 Hz, a narrow first bar holds a single
+    /// sub-bass bin (40–64.6 Hz at 44.1 kHz) that barely moves in most music.
+    public static func adaptiveLowEdge(
+        count n: Int,
+        floor: Double,
+        baseEdges: [Double] = defaultBaseEdges
+    ) -> Double {
+        guard n > 6, baseEdges.count >= 7 else { return floor }
+        let ceiling = max(floor, adaptiveLowEdgeCeiling)
+        var low = floor
+        // The edge and the total octave span depend on each other; a few passes converge.
+        for _ in 0..<8 {
+            let width = log2(baseEdges[6] / low) / Double(n)
+            low = min(ceiling, max(floor, baseEdges[1] / pow(2.0, width)))
+        }
+        return low
+    }
+
     /// Dynamic band layout construction for arbitrary band count n.
     /// When n <= 6, returns baseEdges verbatim.
     /// When n > 6, partitions each parent band proportionally to octave width and snaps to FFT bin boundaries.
+    /// `lowEdge` is the floor of the display low edge; wider counts raise it (`adaptiveLowEdge`).
     public static func make(
         count n: Int,
         binWidth: Double,
@@ -83,7 +108,7 @@ public struct BandLayout: Sendable, Equatable {
             return BandLayout(edges: base, parent: Array(0..<max(0, base.count - 1)), binWidth: binWidth)
         }
 
-        let lo0 = min(max(lowEdge, 20.0), base[1] * 0.9)
+        let lo0 = min(max(adaptiveLowEdge(count: n, floor: lowEdge, baseEdges: base), 20.0), base[1] * 0.9)
         let lows = (0..<6).map { $0 == 0 ? lo0 : base[$0] }
 
         func firstBin(_ p: Int) -> Int { Int(ceil(lows[p] / binWidth - 1e-9)) }

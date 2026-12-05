@@ -4,18 +4,6 @@ import { RingBuffer } from "./ring-buffer.js";
 import { SpectrumChain } from "./spectrum-chain.js";
 import { DEFAULT_TUNING_PROFILE, TuningProfile } from "./tuning.js";
 
-/**
- * How band counts between 7 and 35 are produced.
- * - `"folded"` (default): analyze the 36 fine sub-bands and fold them into the requested count
- *   by quadratic mean, so every bar covers its share of the spectrum and the first bar is never
- *   pinned to the narrowest bass slice (one FFT bin at 44.1 kHz).
- * - `"exact"`: split the spectrum into exactly `bandCount` bands (the behavior before 1.2.0).
- */
-export type BandMode = "folded" | "exact";
-
-/** The fine sub-band count that `"folded"` mode analyzes. */
-export const FOLDED_SOURCE_BAND_COUNT = 36;
-
 export interface SpectrumAnalyzerOptions {
   bandCount?: number;
   sampleRate?: number;
@@ -23,35 +11,6 @@ export interface SpectrumAnalyzerOptions {
   reactivity?: number;
   noiseGateScale?: number;
   inputGain?: number;
-  bandMode?: BandMode;
-}
-
-/**
- * Folds fine band values into `count` bars: each bar takes the quadratic mean of the source
- * bands its share of the row covers (partly covered ones weighted by overlap), so peaks still
- * read. Returns the values unchanged when there are not more of them than `count`.
- */
-export function foldBands(values: readonly number[], count: number): number[] {
-  const target = Math.max(1, Math.floor(count));
-  if (values.length <= target) return Array.from(values);
-  const n = values.length;
-  const out: number[] = new Array(target);
-  for (let bar = 0; bar < target; bar++) {
-    const lo = (bar * n) / target;
-    const hi = ((bar + 1) * n) / target;
-    let sum = 0.0;
-    let weight = 0.0;
-    for (let i = Math.floor(lo); i < n && i < hi; i++) {
-      const overlap = Math.min(hi, i + 1) - Math.max(lo, i);
-      if (overlap > 0) {
-        const v = Math.min(1, Math.max(0, values[i]));
-        sum += v * v * overlap;
-        weight += overlap;
-      }
-    }
-    out[bar] = weight > 0 ? Math.sqrt(sum / weight) : 0.0;
-  }
-  return out;
 }
 
 /**
@@ -59,11 +18,8 @@ export function foldBands(values: readonly number[], count: number): number[] {
  */
 export class SpectrumAnalyzer {
   public readonly bandCount: number;
-  public readonly bandMode: BandMode;
   public readonly sampleRate: number;
   public readonly windowSize = 2048;
-  /** Bands the chain runs on: 36 when folding, otherwise `bandCount`. */
-  private readonly analysisCount: number;
 
   public reactivity: number;
   public noiseGateScale: number;
@@ -83,11 +39,6 @@ export class SpectrumAnalyzer {
     const tuningProfile = options.tuningProfile ?? DEFAULT_TUNING_PROFILE;
 
     this.bandCount = bandCount;
-    this.bandMode = options.bandMode ?? "folded";
-    this.analysisCount =
-      this.bandMode === "folded" && bandCount > 6 && bandCount < FOLDED_SOURCE_BAND_COUNT
-        ? FOLDED_SOURCE_BAND_COUNT
-        : bandCount;
     this.sampleRate = sampleRate;
     this.tuningProfile = tuningProfile;
     this.reactivity = Math.max(0.0, options.reactivity ?? 1.0);
@@ -106,17 +57,13 @@ export class SpectrumAnalyzer {
     );
 
     this.layout = BandLayout.make(
-      this.analysisCount,
+      bandCount,
       binWidth,
       tuningProfile.baseEdges,
       tuningProfile.multiBandLowEdge
     );
 
-    this.chain = new SpectrumChain(this.analysisCount, this.layout, tuningProfile);
-  }
-
-  private fold(values: number[]): number[] {
-    return this.analysisCount === this.bandCount ? values : foldBands(values, this.bandCount);
+    this.chain = new SpectrumChain(bandCount, this.layout, tuningProfile);
   }
 
   /**
@@ -135,14 +82,12 @@ export class SpectrumAnalyzer {
     const mags = this.fft.computeMagnitudes(this.windowBuf);
 
     if (mags.length === 0) {
-      return this.fold(
-        this.chain.step(
-          new Array(this.analysisCount).fill(0.0),
-          dt,
-          this.reactivity,
-          this.noiseGateScale,
-          this.tuningProfile
-        )
+      return this.chain.step(
+        new Array(this.bandCount).fill(0.0),
+        dt,
+        this.reactivity,
+        this.noiseGateScale,
+        this.tuningProfile
       );
     }
 
@@ -156,7 +101,7 @@ export class SpectrumAnalyzer {
     }
 
     let acc: number[];
-    if (this.analysisCount <= 6) {
+    if (this.bandCount <= 6) {
       acc = coarse;
     } else {
       const rows = RealFFT.bands(mags, binWidth, this.layout, true);
@@ -180,8 +125,12 @@ export class SpectrumAnalyzer {
       }
     }
 
-    return this.fold(
-      this.chain.step(acc, dt, this.reactivity, this.noiseGateScale, this.tuningProfile)
+    return this.chain.step(
+      acc,
+      dt,
+      this.reactivity,
+      this.noiseGateScale,
+      this.tuningProfile
     );
   }
 

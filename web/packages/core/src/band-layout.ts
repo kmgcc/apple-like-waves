@@ -90,6 +90,38 @@ export class BandLayout {
     return v[5];
   }
 
+  /**
+   * Highest display low edge the band count can push to. 60–81 Hz always holds an FFT bin
+   * on the kick-drum fundamental.
+   */
+  public static readonly adaptiveLowEdgeCeiling = 60.0;
+
+  /**
+   * Display low edge for `n` bands: the first bar spans as many octaves as an average bar,
+   * so the edge rises as bars narrow — 40 Hz at 7 bands, about 52 Hz at 12, capped at
+   * `adaptiveLowEdgeCeiling` from 18 on. Left at 40 Hz, a narrow first bar holds a single
+   * sub-bass bin (40–64.6 Hz at 44.1 kHz) that barely moves in most music.
+   */
+  public static adaptiveLowEdge(
+    n: number,
+    floor: number,
+    baseEdges: readonly number[] = BandLayout.defaultBaseEdges
+  ): number {
+    if (n <= 6 || baseEdges.length < 7) return floor;
+    const ceiling = Math.max(floor, BandLayout.adaptiveLowEdgeCeiling);
+    let low = floor;
+    // The edge and the total octave span depend on each other; a few passes converge.
+    for (let pass = 0; pass < 8; pass++) {
+      const width = Math.log2(baseEdges[6] / low) / n;
+      low = Math.min(ceiling, Math.max(floor, baseEdges[1] / Math.pow(2.0, width)));
+    }
+    return low;
+  }
+
+  /**
+   * Dynamic band layout for any band count. `lowEdge` is the floor of the display low edge;
+   * wider counts raise it (`adaptiveLowEdge`).
+   */
   public static make(
     n: number,
     binWidth: number,
@@ -105,7 +137,10 @@ export class BandLayout {
       );
     }
 
-    const lo0 = Math.min(Math.max(lowEdge, 20.0), base[1] * 0.9);
+    const lo0 = Math.min(
+      Math.max(BandLayout.adaptiveLowEdge(n, lowEdge, base), 20.0),
+      base[1] * 0.9
+    );
     const lows = Array.from({ length: 6 }, (_, i) => (i === 0 ? lo0 : base[i]));
 
     const firstBin = (p: number) => Math.ceil(lows[p] / binWidth - 1e-9);

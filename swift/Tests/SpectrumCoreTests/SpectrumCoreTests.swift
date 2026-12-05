@@ -154,42 +154,36 @@ final class SpectrumCoreTests: XCTestCase {
         XCTAssertGreaterThan(out2[3], out1[3])
     }
 
-    func testFoldBands() {
-        XCTAssertEqual(foldBands([0.3, 0.4], count: 1)[0], Float(((0.09 + 0.16) / 2.0).squareRoot()), accuracy: 1e-6)
-        // 3 -> 2: bar 0 covers band 0 fully and half of band 1
-        let out = foldBands([1.0, 0.0, 0.5], count: 2)
-        XCTAssertEqual(out[0], Float((1.0 / 1.5).squareRoot()), accuracy: 1e-6)
-        XCTAssertEqual(out[1], Float((0.25 / 1.5).squareRoot()), accuracy: 1e-6)
-        XCTAssertEqual(foldBands([0.1, 0.2], count: 5), [0.1, 0.2])
+    func testAdaptiveLowEdge() {
+        XCTAssertEqual(BandLayout.adaptiveLowEdge(count: 6, floor: 40), 40)
+        XCTAssertEqual(BandLayout.adaptiveLowEdge(count: 7, floor: 40), 40, accuracy: 1)
+        XCTAssertEqual(BandLayout.adaptiveLowEdge(count: 12, floor: 40), 52, accuracy: 1)
+        XCTAssertEqual(BandLayout.adaptiveLowEdge(count: 18, floor: 40), 60)
+        XCTAssertEqual(BandLayout.adaptiveLowEdge(count: 36, floor: 40), 60)
+        // The first bar always ends at the first parent edge (81 Hz).
+        for count in [7, 9, 12, 18, 21, 36] {
+            let layout = BandLayout.make(count: count, binWidth: 44100.0 / 2048.0)
+            XCTAssertEqual(layout.count, count)
+            XCTAssertEqual(layout.edges[1], 81, accuracy: 1e-9)
+        }
     }
 
-    func testBandModeFolding() {
+    func testFirstBarFollowsKickAtWideCounts() {
         let sampleRate = 44100.0
-        func run(_ bandCount: Int, _ mode: BandMode) -> [Float] {
-            let analyzer = SpectrumAnalyzer(bandCount: bandCount, sampleRate: sampleRate, bandMode: mode)
-            var out: [Float] = []
-            var phase = 0
-            for _ in 0..<30 {
-                // 70 Hz sits just above the exact layout's first band (40–64.6 Hz, one FFT bin)
-                let pcm = (0..<735).map { i in
-                    Float(0.3 * sin(2.0 * Double.pi * 70.0 * Double(phase + i) / sampleRate))
-                }
-                phase += 735
-                analyzer.pushSamples(pcm)
-                out = analyzer.step(dt: 1.0 / 60.0)
+        let analyzer = SpectrumAnalyzer(bandCount: 21, sampleRate: sampleRate)
+        var out: [Float] = []
+        var phase = 0
+        for _ in 0..<30 {
+            // 70 Hz sat above the old first bar (40–64.6 Hz, one FFT bin) at this count.
+            let pcm = (0..<735).map { i in
+                Float(0.3 * sin(2.0 * Double.pi * 70.0 * Double(phase + i) / sampleRate))
             }
-            return out
+            phase += 735
+            analyzer.pushSamples(pcm)
+            out = analyzer.step(dt: 1.0 / 60.0)
         }
-
-        XCTAssertEqual(SpectrumAnalyzer(bandCount: 21).bandMode, .folded)
-        let folded = run(21, .folded)
-        let exact = run(21, .exact)
-        XCTAssertEqual(folded.count, 21)
-        XCTAssertEqual(exact.count, 21)
-        XCTAssertGreaterThan(folded[0], exact[0] * 2)
-        XCTAssertGreaterThan(folded[0], 0.3)
-        XCTAssertEqual(run(6, .folded), run(6, .exact))
-        XCTAssertEqual(run(36, .folded), run(36, .exact))
+        XCTAssertEqual(out.count, 21)
+        XCTAssertGreaterThan(out[0], 0.3)
     }
 
     struct GoldenVectorStep: Codable {
