@@ -156,9 +156,9 @@ Swift 与 Web 实现共享相同的计算逻辑与默认参数（[spec/default-t
 </p>
 
 <p>
-  <a href="https://github.com/kmgcc/melismakit-ios"><img src="demo/src/assets/melismakit-icon.svg" width="24" height="24" alt="MelismaKit-iOS GitHub" align="middle"></a> <strong>MelismaKit-iOS</strong>
-  &nbsp; <a href="https://github.com/kmgcc/melismakit-ios"><img src="demo/src/assets/github.svg" width="14" height="14" alt="" align="middle"> GitHub</a><br>
-  Apple Music 风格的 iOS 原生歌词组件，支持逐字高亮、弹簧滚动、对唱与伴唱、翻译和注音，可用于 SwiftUI 和 UIKit。
+  <a href="https://github.com/kmgcc/melismakit"><img src="demo/src/assets/melismakit-icon.svg" width="24" height="24" alt="MelismaKit GitHub" align="middle"></a> <strong>MelismaKit</strong>
+  &nbsp; <a href="https://github.com/kmgcc/melismakit"><img src="demo/src/assets/github.svg" width="14" height="14" alt="" align="middle"> GitHub</a><br>
+  Apple Music 风格的 Apple 平台原生歌词组件，由统一的 Swift Package 支持 macOS、iOS 和 iPadOS，可用于 SwiftUI、AppKit 和 UIKit。
 </p>
 
 ## 许可证
