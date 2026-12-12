@@ -8,6 +8,7 @@ import {
   AlwaveCanvasRenderer,
   WebAudioBridge,
 } from "@apple-like-waves/canvas";
+import { dependencies } from "../package.json";
 
 // --- 状态定义 ---
 type AudioSourceType = "preset" | "file" | "mic";
@@ -49,6 +50,7 @@ const demoTrackUrl = `${import.meta.env.BASE_URL}demo-track.m4a`;
 const demoCoverUrl = `${import.meta.env.BASE_URL}demo-cover.jpg`;
 
 // DOM 元素引用
+document.getElementById("package-version")!.textContent = `v${dependencies["@apple-like-waves/core"]}`;
 const audioElement = document.getElementById("audio-element") as HTMLAudioElement;
 const canvasTuned = document.getElementById("canvas-tuned") as HTMLCanvasElement;
 const visualizerWrapper = document.getElementById("visualizer-wrapper") as HTMLElement;
