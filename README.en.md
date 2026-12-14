@@ -158,7 +158,7 @@ Swift and Web implementations share the same algorithm and default parameters ([
 <p>
   <a href="https://github.com/kmgcc/melismakit"><img src="demo/src/assets/melismakit-icon.svg" width="24" height="24" alt="MelismaKit GitHub" align="middle"></a> <strong>MelismaKit</strong>
   &nbsp; <a href="https://github.com/kmgcc/melismakit"><img src="demo/src/assets/github.svg" width="14" height="14" alt="" align="middle"> GitHub</a><br>
-  A native Apple Music-style lyrics component for Apple platforms. One Swift package supports macOS, iOS, and iPadOS, with SwiftUI, AppKit, and UIKit entry points.
+  Native Swift music UI toolkit for macOS, iOS, and iPadOS, providing word-timed lyrics rendering, fluid artwork backdrops, animated transport controls, and multi-format lyric processing.
 </p>
 
 ## License
