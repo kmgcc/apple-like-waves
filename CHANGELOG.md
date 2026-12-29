@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
 ### 新增
 
 - **DocC 与隐私清单**：为 `SpectrumCore` 与 `SpectrumUI` 补充完整公共 API 文档注释、`.docc` 文档目录、`PrivacyInfo.xcprivacy` 以及根目录 `.spi.yml`。
@@ -57,6 +59,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
 ### Added
 
 - **DocC & Privacy Manifests**: Public API documentation comments, `.docc` catalogs, and `PrivacyInfo.xcprivacy` manifests for `SpectrumCore` and `SpectrumUI`, plus root `.spi.yml`.
@@ -101,7 +105,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Renamed project to `apple-like-waves` (`alwave`) with `SpectrumCore`, `SpectrumUI`, `Alwave` SwiftPM products and Web implementation.
 - Added bilingual READMEs, algorithm spec, comparison GIF, live demo, and GitHub Pages workflow.
 
-[Unreleased]: https://github.com/kmgcc/apple-like-waves/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/kmgcc/apple-like-waves/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/kmgcc/apple-like-waves/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/kmgcc/apple-like-waves/compare/v1.1.0...v1.3.0
 [1.1.0]: https://github.com/kmgcc/apple-like-waves/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kmgcc/apple-like-waves/releases/tag/v1.0.0

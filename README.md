@@ -43,11 +43,11 @@ apple-like-waves（`alwave`）把实时单声道 PCM 音频画成带弹簧动效
 
 ### Swift（Swift Package Manager）
 
-在 `Package.swift` 中添加依赖（当前最新已发布标签为 `v1.3.0`）：
+在 `Package.swift` 中添加依赖（当前最新已发布标签为 `v1.4.0`）：
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/kmgcc/apple-like-waves.git", from: "1.3.0")
+    .package(url: "https://github.com/kmgcc/apple-like-waves.git", from: "1.4.0")
 ]
 ```
 

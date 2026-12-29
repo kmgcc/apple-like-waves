@@ -43,11 +43,11 @@ Try the web demo with a built-in track, local audio upload, microphone input, an
 
 ### Swift (Swift Package Manager)
 
-Add the dependency to your `Package.swift` (latest published tag: `v1.3.0`):
+Add the dependency to your `Package.swift` (latest published tag: `v1.4.0`):
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/kmgcc/apple-like-waves.git", from: "1.3.0")
+    .package(url: "https://github.com/kmgcc/apple-like-waves.git", from: "1.4.0")
 ]
 ```
 
