@@ -8,19 +8,19 @@
 
 [在线演示](https://kmgcc.github.io/apple-like-waves/) · [算法说明](docs/ALGORITHM.md) · [变更日志](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md)
 
-> 本项目是持续发展的独立开源组件，**并非 Apple 官方产品**，也不代表 Apple 的背书或关联。如果你在使用中发现问题、兼容性差异或有更好的想法，非常欢迎提交 Issue 或 Pull Request。
+> 这是一个独立维护的开源组件，**并非 Apple 官方产品**，与 Apple 没有隶属或背书关系。遇到问题、平台差异或有改进想法，直接提 Issue 或 PR 就好。
 
-apple-like-waves（`alwave`）将实时单声道 PCM 音频转换为带阻尼弹簧物理动效的胶囊柱，适用于音乐播放器、录音工具与交互式音频界面。
+apple-like-waves（`alwave`）把实时单声道 PCM 音频画成带弹簧动效的胶囊柱，适合音乐播放器、录音工具和交互式音频界面。
 
 ## 特性
 
-- 参考 Apple 系统音频频谱制作的胶囊柱动效与宽幅形变
+- 参考 Apple 系统音频频谱做的胶囊柱动效，柱子升高时宽度略微张开
 - 针对 6 至 36 根频段胶囊调优，并提供基于宽度的 `recommendedBandCount` 计算
-- 响应节奏起音与音量强弱变化，内置慢跟随音量门控
-- 暂停时平滑过渡并收缩为圆点
+- 响应节奏起音与音量强弱变化，带慢跟随音量门控
+- 暂停时按临界阻尼收成圆点
 - 支持自定义颜色、胶囊宽度、间距、灵敏度与弹簧参数
 - 支持 SwiftUI（`CapsuleSpectrumView`）、AppKit（`CapsuleSpectrumHostView`，基于 `CALayer`）与 HTML5 Canvas（`AlwaveCanvasRenderer`）
-- Swift 端零第三方依赖，仅依赖系统框架（`Accelerate`、`CoreGraphics`、`SwiftUI` / `AppKit`、`os`）；核心包附带 `PrivacyInfo.xcprivacy`
+- Swift 端无第三方依赖，只用系统框架（`Accelerate`、`CoreGraphics`、`SwiftUI` / `AppKit`、`os`），并附带 `PrivacyInfo.xcprivacy`
 
 ## 平台与版本兼容性
 
@@ -154,7 +154,7 @@ requestAnimationFrame(render);
 - **SwiftUI `CapsuleSpectrumView`**：内部通过 `TimelineView(.animation)` 与私有动画对象驱动弹簧，不在渲染闭包内异步写 `@State`；当 `isPaused = true` 时会平滑收缩为圆点。
 - **AppKit `CapsuleSpectrumHostView`**：标记为 `@MainActor`，需在主线程调用 `update(values:)`。视图加入窗口时按需启动 `CADisplayLink`，所有弹簧收敛后自动暂停，移出窗口时自动失效并重置计时。
 - **Web `analyzer.step(dt)` 与 `RealFFT.computeMagnitudes`**：为减少每帧 GC 分配，返回值会复用内部数组缓冲；如果需要在帧间保留历史快照，请自行拷贝（如 `[...targets]`）。
-- **异常输入**：两端均会对非有限值（`NaN`、`±Infinity`）做防御性过滤，`dt` 在弹簧跟随器中钳制到 `[0, 1/30]` 秒（分析链中钳制到 `[0.001, 0.2]` 秒），避免后台切回或异常采样污染状态。
+- **异常输入**：两端都会把非有限值（`NaN`、`±Infinity`）过滤为 `0`；`dt` 在弹簧跟随器里钳制到 `[0, 1/30]` 秒（分析链里钳制到 `[0.001, 0.2]` 秒），从后台切回或遇到脏采样不会卡死或污染状态。
 
 ## 调节参数与默认值
 
@@ -177,9 +177,9 @@ requestAnimationFrame(render);
 
 ## 运行原理
 
-分析器对最近 2048 个单声道 PCM 采样施加 Hann 窗并执行实数 FFT，按对数八度边界映射到频段能量，经非线性幂次压缩后，结合 3 步历史加权包络与慢跟随音量门限施加瞬态起音加成。显示层使用二阶阻尼谐振子解析解驱动胶囊高度与微幅宽扩，在帧率波动时保持平滑稳定。
+分析器对最近 2048 个单声道 PCM 采样加 Hann 窗后做实数 FFT，按对数八度边界映射到频段能量，经幂次压缩，再结合 3 步历史加权包络和慢跟随音量门限做瞬态起音加成。显示层用二阶阻尼谐振子的解析解推进高度和宽度，帧率波动时运动曲线保持一致。
 
-Swift 与 Web 共享相同的默认参数（[spec/default-tuning.json](spec/default-tuning.json)）并通过共享黄金测试向量（`spec/golden-vectors/`）持续校验跨端一致性。数学推导与细节详见 [docs/ALGORITHM.md](docs/ALGORITHM.md)。
+Swift 与 Web 共用同一套默认参数（[spec/default-tuning.json](spec/default-tuning.json)），并通过 `spec/golden-vectors/` 里的共享黄金测试向量校验两端输出。数学推导与细节见 [docs/ALGORITHM.md](docs/ALGORITHM.md)。
 
 ## 开发与验证
 
@@ -209,7 +209,7 @@ cd web && pnpm install --frozen-lockfile && pnpm build && pnpm typecheck && pnpm
 
 ## 参与贡献与安全反馈
 
-欢迎在 Issue 或 PR 中交流建议、反馈平台差异或贡献代码，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告。
+遇到问题、平台差异或有改进想法，可以在 Issue 或 PR 里聊，见 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。发现安全问题请走 [SECURITY.md](SECURITY.md) 的私密通道。
 
 ## 许可证
 

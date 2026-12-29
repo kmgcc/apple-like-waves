@@ -10,13 +10,14 @@
 
 - **DocC 与隐私清单**：为 `SpectrumCore` 与 `SpectrumUI` 补充完整公共 API 文档注释、`.docc` 文档目录、`PrivacyInfo.xcprivacy` 以及根目录 `.spi.yml`。
 - **零分配 `UnsafeBufferPointer` 入口**：Swift `SpectrumAnalyzer.pushSamples(_:)` 新增 `UnsafeBufferPointer<Float>` 重载，便于在 `AVAudioPCMBuffer` 回调中避免逐回调堆分配。
-- **工程规范与自动化验证**：新增 GitHub Actions CI（macOS Swift 编译/测试/DocC/消费者冒烟、iOS Simulator 构建与测试、Web 构建/类型检查/测试、Demo 构建检查）、可运行示例（`Examples/ConsumerSmoke` 与 `Examples/WebMinimal`）、双语 `CONTRIBUTING.md` / `SECURITY.md` / `CODE_OF_CONDUCT.md` 以及 Issue/PR 模板。
-- **扩展回归测试**：覆盖静音、突发脉冲、非有限输入（`NaN`/`±Infinity`）、多采样率（44.1 / 48 / 96 kHz）、帧率/大 `dt` 变化、频段数边界、并发读写、`spec/default-tuning.json` 一致性以及全部 6 个黄金测试向量。
+- **工程规范与自动化验证**：新增 GitHub Actions CI（macOS Swift 编译/测试/DocC/消费者冒烟、iOS Simulator 构建与测试、Web 构建/类型检查/测试、Demo 构建检查）。
+- **示例与社区文件**：新增 `Examples/ConsumerSmoke` 与 `Examples/WebMinimal`，双语 `CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md` 及 Issue/PR 模板。
+- **扩展回归测试**：覆盖静音、突发脉冲、非有限值、44.1 / 48 / 96 kHz、多帧率与大 `dt`、频段数边界、并发读写、`spec/default-tuning.json` 及全部 6 个黄金向量。
 
 ### 修复
 
 - **真实线程安全**：Swift `SpectrumAnalyzer`、`SpectrumChain`、`CapsuleSpringFollower` 使用 `OSAllocatedUnfairLock` 同步可变状态；音频线程写入与分析线程 FFT 使用独立锁，避免相互阻塞。
-- **热路径逐帧分配**：Swift 与 Web 预分配 FFT/分析/链式历史与暂停零目标缓冲，并缓存 `densityScale` 与 `isWholeParentBand` 标记，显著减少每帧临时数组分配。
+- **热路径逐帧分配**：Swift 与 Web 预分配 FFT、分析缓冲、链式历史环槽及暂停零目标数组，并缓存 `densityScale` 与 `isWholeParentBand` 标记，减少每帧临时数组分配。
 - **SwiftUI 状态更新问题**：移除 `CapsuleSpectrumView` 在 `Canvas` 渲染闭包内通过 `DispatchQueue.main.async` 修改 `@State` 的写法，改为内部 `@MainActor` 动画对象同步推进。
 - **AppKit 细节修复**：`CapsuleSpectrumHostView` 透传 `tuningProfile.spring.widthExpansion`，在 `isPaused` 切换时主动唤醒 `CADisplayLink`，钳制异常 `dt`，重新挂载时重置计时，并在外观切换时刷新 `barColor`。
 - **跨端 `dt` 与边界一致性**：Swift `CapsuleSpringFollower.step` 与 Web 统一将 `dt` 钳制至 `[0, 1/30]` 秒；两端均将 `bandCount < 6` 钳制到 `6` 以保证 `bandCount == step().count`，并对非有限采样、`dt`、`sampleRate`、`binWidth` 和自定义 `TuningProfile` 做安全防御。
@@ -60,8 +61,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 - **DocC & Privacy Manifests**: Public API documentation comments, `.docc` catalogs, and `PrivacyInfo.xcprivacy` manifests for `SpectrumCore` and `SpectrumUI`, plus root `.spi.yml`.
 - **Allocation-Free `UnsafeBufferPointer` Overload**: Added `SpectrumAnalyzer.pushSamples(_:)` for `UnsafeBufferPointer<Float>` to avoid heap allocations in `AVAudioPCMBuffer` callbacks.
-- **Engineering Foundations & CI**: Added GitHub Actions CI (macOS Swift build/test/DocC/consumer smoke, iOS Simulator build & test, Web build/typecheck/test, demo build check), runnable examples (`Examples/ConsumerSmoke` and `Examples/WebMinimal`), bilingual `CONTRIBUTING.md` / `SECURITY.md` / `CODE_OF_CONDUCT.md`, and Issue/PR templates.
-- **Expanded Regression Tests**: Added coverage for silence, transient bursts, non-finite inputs (`NaN`/`±Infinity`), sample rates (44.1 / 48 / 96 kHz), varying/huge `dt`, band count clamping, concurrent `pushSamples`/`step`, `spec/default-tuning.json` parity, and all 6 golden vectors.
+- **Engineering Foundations & CI**: Added GitHub Actions CI (macOS Swift build/test/DocC/consumer smoke, iOS Simulator build and tests, Web build/typecheck/test, demo build check).
+- **Examples & Community Docs**: Added `Examples/ConsumerSmoke`, `Examples/WebMinimal`, bilingual `CONTRIBUTING.md` / `SECURITY.md` / `CODE_OF_CONDUCT.md`, and Issue/PR templates.
+- **Expanded Regression Tests**: Covered silence, transient bursts, non-finite inputs, 44.1 / 48 / 96 kHz, varying/huge `dt`, band count clamping, concurrent `pushSamples`/`step`, `spec/default-tuning.json`, and all 6 golden vectors.
 
 ### Fixed
 
@@ -74,7 +76,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ### Documentation
 
-- Corrected documented color defaults (`.primary` for SwiftUI, `.white` for AppKit, `"#ffffff"` for Canvas SDK, `"#e6c450"` for the demo), updated the SwiftPM install snippet to `1.3.0`, and documented threading, lifecycle, Web reused-array semantics, and non-Apple-affiliation status.
+- Corrected color defaults (`.primary` SwiftUI, `.white` AppKit, `"#ffffff"` Canvas SDK, `"#e6c450"` demo) and bumped SwiftPM install snippet to `1.3.0`.
+- Documented threading, lifecycle, Web reused-array semantics, and non-Apple-affiliation status.
 
 ## [1.3.0] - 2026-12-05
 

@@ -8,7 +8,7 @@ An independent open-source audio spectrum visualizer inspired by Apple's system 
 
 [Live Demo](https://kmgcc.github.io/apple-like-waves/) · [Algorithm Spec](docs/ALGORITHM.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md#contributing) · [Security](SECURITY.md#security-policy)
 
-> This is an actively evolving independent open-source project. It is **not** an official Apple component, nor is it affiliated with or endorsed by Apple. Feedback, bug reports, and pull requests are warmly welcome.
+> This is an independently maintained open-source project. It is **not** an official Apple component, and has no affiliation with or endorsement from Apple. Bug reports, ideas, and pull requests are welcome.
 
 apple-like-waves (`alwave`) turns real-time mono PCM audio into capsule bars driven by damped spring physics. It is designed for music players, voice recorders, and interactive audio interfaces.
 
