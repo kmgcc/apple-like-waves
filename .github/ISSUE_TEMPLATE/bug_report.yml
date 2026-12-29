@@ -1,0 +1,47 @@
+name: Bug Report / 问题反馈
+description: Report a bug in Swift or Web packages / 反馈 Swift 或 Web 端的缺陷与异常行为
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！支持**中文或英文**填写。如涉及安全漏洞，请改用 [GitHub Security Advisories](https://github.com/kmgcc/apple-like-waves/security/advisories/new) 私下提交。
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component / 涉及模块
+      options:
+        - SpectrumCore (Swift DSP)
+        - SpectrumUI (SwiftUI)
+        - SpectrumUI (AppKit)
+        - "@apple-like-waves/core (Web DSP)"
+        - "@apple-like-waves/canvas (Web Canvas)"
+        - Demo / Pages
+        - Docs / Build / CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version & Environment / 版本与环境
+      placeholder: "e.g. v1.3.0 / macOS 15.x / iOS 18.x / Xcode 16.x / Chrome 13x"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description / 问题描述
+      description: What happened vs. what you expected / 实际表现与预期表现
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction / 最小复现步骤
+      description: Include sample rate, band count, dt, or code snippet if possible / 尽量附采样率、频段数、代码片段等
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context / 补充信息
+      description: Screenshots, logs, or device info (real device vs. simulator) / 可附截图、日志或真机/模拟器信息

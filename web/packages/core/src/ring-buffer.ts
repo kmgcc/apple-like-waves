@@ -5,8 +5,8 @@ export class RingBuffer {
   private filled = 0;
 
   constructor(capacity = 2048) {
-    this.capacity = capacity;
-    this.buffer = new Float32Array(capacity);
+    this.capacity = Math.max(1, Math.floor(Number.isFinite(capacity) ? capacity : 2048));
+    this.buffer = new Float32Array(this.capacity);
   }
 
   public push(samples: Float32Array | number[]): void {
@@ -14,10 +14,11 @@ export class RingBuffer {
     if (len === 0) return;
 
     if (len >= this.capacity) {
-      // If input is larger than or equal to capacity, just take the last capacity samples
+      // If input is larger than or equal to capacity, keep only the newest capacity samples
       const start = len - this.capacity;
       for (let i = 0; i < this.capacity; i++) {
-        this.buffer[i] = samples[start + i];
+        const s = samples[start + i];
+        this.buffer[i] = Number.isFinite(s) ? s : 0.0;
       }
       this.writeIndex = 0;
       this.filled = this.capacity;
@@ -30,7 +31,8 @@ export class RingBuffer {
     while (remaining > 0) {
       const chunk = Math.min(remaining, this.capacity - this.writeIndex);
       for (let i = 0; i < chunk; i++) {
-        this.buffer[this.writeIndex + i] = samples[srcOffset + i];
+        const s = samples[srcOffset + i];
+        this.buffer[this.writeIndex + i] = Number.isFinite(s) ? s : 0.0;
       }
       this.writeIndex = (this.writeIndex + chunk) % this.capacity;
       srcOffset += chunk;
@@ -45,7 +47,6 @@ export class RingBuffer {
       throw new Error(`Output buffer length (${out.length}) must match capacity (${this.capacity})`);
     }
     if (this.filled < this.capacity) {
-      // Partially filled
       out.fill(0);
       const start = (this.writeIndex - this.filled + this.capacity) % this.capacity;
       const targetStart = this.capacity - this.filled;

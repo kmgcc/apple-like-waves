@@ -12,7 +12,10 @@ export class SpectrumChain {
   public punch: number[];
 
   private history: [number[], number[], number[]];
+  private historyHead = 0;
   private slow: number[];
+  private valueBuf: number[];
+  private smoothedBuf: number[];
   public readonly output: number[];
 
   constructor(bandCount: number, layout: BandLayout, profile: TuningProfile) {
@@ -36,6 +39,8 @@ export class SpectrumChain {
       new Array(n).fill(0.0),
     ];
     this.slow = new Array(n).fill(0.0);
+    this.valueBuf = new Array(n).fill(0.0);
+    this.smoothedBuf = new Array(n).fill(0.0);
     this.output = new Array(n).fill(0.0);
   }
 
@@ -53,7 +58,10 @@ export class SpectrumChain {
   }
 
   /**
-   * Consumes one tick of band energy accumulators and advances the chain by dt seconds.
+   * Consumes one tick of band energy accumulators and advances the chain by `dt` seconds.
+   *
+   * Note: the returned `output` array is reused across calls to avoid per-frame allocations.
+   * Copy it (`[...out]`) if you need to retain a snapshot across frames.
    */
   public step(
     acc: readonly number[],
@@ -66,57 +74,76 @@ export class SpectrumChain {
     if (n === 0) return [];
 
     // 1. Per-band dynamic range normalization
-    const value: number[] = new Array(n);
+    const value = this.valueBuf;
     for (let i = 0; i < n; i++) {
-      const energy = i < acc.length ? acc[i] : 0.0;
-      const raw = energy * this.gain[i];
-      value[i] = Math.min(1.0, Math.max(0.0, Math.pow(Math.max(0.0, raw), this.exponent[i])));
+      const rawEnergy = i < acc.length ? acc[i] : 0.0;
+      const energy = Number.isFinite(rawEnergy) ? Math.max(0.0, rawEnergy) : 0.0;
+      const g = i < this.gain.length && Number.isFinite(this.gain[i]) ? Math.max(0.0, this.gain[i]) : 0.0;
+      const e = i < this.exponent.length && Number.isFinite(this.exponent[i]) ? this.exponent[i] : 1.0;
+      const raw = energy * g;
+      const compressed = Math.pow(Math.max(0.0, raw), e);
+      value[i] = Number.isFinite(compressed) ? Math.min(1.0, Math.max(0.0, compressed)) : 0.0;
     }
 
     // 2. Slow envelope tracking for quiet section detection
-    const stepDt = Math.max(0.001, Math.min(0.2, dt));
-    const alpha = 1.0 - Math.exp(-stepDt / Math.max(1e-6, profile.slowTau));
+    const safeDt = Number.isFinite(dt) ? dt : 0.001;
+    const stepDt = Math.max(0.001, Math.min(0.2, safeDt));
+    const slowTau = Number.isFinite(profile.slowTau) && profile.slowTau > 1e-6 ? profile.slowTau : 0.8;
+    const alpha = 1.0 - Math.exp(-stepDt / slowTau);
     for (let i = 0; i < n; i++) {
       this.slow[i] += (value[i] - this.slow[i]) * alpha;
     }
 
-    // 3. Attack boost against 3-tap reference envelope
-    const smoothed: number[] = new Array(n).fill(0.0);
+    // 3. Attack boost against 3-tap reference envelope (newest first in ring)
+    const smoothed = this.smoothedBuf;
+    smoothed.fill(0.0);
     for (let k = 0; k < profile.referenceKernel.length; k++) {
       const weight = profile.referenceKernel[k];
-      const src = this.history[Math.min(k, 2)];
+      if (!Number.isFinite(weight)) continue;
+      const idx = (this.historyHead + Math.min(k, 2)) % 3;
+      const src = this.history[idx];
       for (let i = 0; i < n; i++) {
         smoothed[i] += weight * src[i];
       }
     }
 
-    const low = profile.deadbandLow * Math.max(0.0, noiseGateScale);
-    const high = profile.deadbandHigh * Math.max(0.0, noiseGateScale);
+    const safeGateScale = Number.isFinite(noiseGateScale) ? Math.max(0.0, noiseGateScale) : 1.0;
+    const safeReactivity = Number.isFinite(reactivity) ? Math.max(0.0, reactivity) : 1.0;
+    const low = profile.deadbandLow * safeGateScale;
+    const high = profile.deadbandHigh * safeGateScale;
+    const gateLow = Number.isFinite(profile.gateLow) && profile.gateLow > 1e-6 ? profile.gateLow : 0.35;
 
     for (let i = 0; i < n; i++) {
       const rise = Math.max(0.0, value[i] - smoothed[i]);
-      const gate = Math.min(1.0, Math.max(0.0, 1.0 - this.slow[i] / Math.max(1e-6, profile.gateLow)));
-      const amount = (this.punch[i] * gate + profile.punchBase) * Math.max(0.0, reactivity);
+      const gate = Math.min(1.0, Math.max(0.0, 1.0 - this.slow[i] / gateLow));
+      const p = i < this.punch.length && Number.isFinite(this.punch[i]) ? this.punch[i] : 0.0;
+      const amount = (p * gate + profile.punchBase) * safeReactivity;
       const shape = high > low ? Math.min(1.0, Math.max(0.0, (rise - low) / (high - low))) : 1.0;
-      this.output[i] = Math.fround(Math.min(1.0, Math.max(0.0, value[i] + amount * rise * shape)));
+      const boosted = value[i] + amount * rise * shape;
+      this.output[i] = Math.fround(
+        Number.isFinite(boosted) ? Math.min(1.0, Math.max(0.0, boosted)) : 0.0
+      );
     }
 
-    // 4. History rotation (newest first)
-    this.history[2] = [...this.history[1]];
-    this.history[1] = [...this.history[0]];
-    this.history[0] = [...value];
+    // 4. Rotate preallocated history buffers without allocating
+    const newHead = (this.historyHead + 2) % 3;
+    const dest = this.history[newHead];
+    for (let i = 0; i < n; i++) {
+      dest[i] = value[i];
+    }
+    this.historyHead = newHead;
 
     return this.output;
   }
 
   public reset(): void {
-    const n = this.output.length;
-    this.history = [
-      new Array(n).fill(0.0),
-      new Array(n).fill(0.0),
-      new Array(n).fill(0.0),
-    ];
-    this.slow = new Array(n).fill(0.0);
+    for (let k = 0; k < 3; k++) {
+      this.history[k].fill(0.0);
+    }
+    this.historyHead = 0;
+    this.slow.fill(0.0);
+    this.valueBuf.fill(0.0);
+    this.smoothedBuf.fill(0.0);
     this.output.fill(0.0);
   }
 }

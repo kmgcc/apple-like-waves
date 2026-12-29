@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  swift-macos:
+    name: Swift (macOS)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Swift & Xcode versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Validate Package.swift manifest
+        run: swift package dump-package > /dev/null
+
+      - name: Build Swift package (warnings as errors)
+        run: swift build -Xswiftc -warnings-as-errors
+
+      - name: Run Swift tests
+        run: swift test
+
+      - name: Verify standalone SwiftPM consumer
+        run: swift run --package-path Examples/ConsumerSmoke
+
+      - name: Verify DocC documentation builds
+        run: |
+          xcodebuild docbuild -scheme SpectrumCore -destination 'platform=macOS' -derivedDataPath "${{ runner.temp }}/docc-core"
+          xcodebuild docbuild -scheme SpectrumUI -destination 'platform=macOS' -derivedDataPath "${{ runner.temp }}/docc-ui"
+
+      - name: Ensure tests did not modify golden vectors
+        run: git diff --exit-code spec/golden-vectors/
+
+  swift-ios:
+    name: Swift (iOS Simulator)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build & test on iOS Simulator
+        run: |
+          DEST=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime, devices in sorted(data.items(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(f\"platform=iOS Simulator,id={d['udid']}\")
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          echo "Using destination: $DEST"
+          xcodebuild build -scheme Alwave -destination "$DEST" -derivedDataPath "${{ runner.temp }}/ios-dd"
+          xcodebuild test -scheme apple-like-waves-Package -destination "$DEST" -derivedDataPath "${{ runner.temp }}/ios-dd"
+
+  web:
+    name: Web (Core + Canvas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        working-directory: web
+        run: pnpm build
+
+      - name: Typecheck packages
+        working-directory: web
+        run: pnpm typecheck
+
+      - name: Run tests
+        working-directory: web
+        run: pnpm test
+
+  demo:
+    name: Demo build check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+
+      - name: Install dependencies
+        working-directory: demo
+        run: npm ci
+
+      - name: Build demo
+        working-directory: demo
+        run: npm run build

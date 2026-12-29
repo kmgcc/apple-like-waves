@@ -139,5 +139,19 @@ describe("AlwaveCanvasRenderer artwork & rendering", () => {
     // Clear artwork
     renderer.setArtwork(null);
     expect(renderer.artworkCanvas).toBeNull();
+
+    // Render paused & bandCount change reuse preallocated zero targets cleanly
+    renderer.setBandCount(12);
+    renderer.render([0.9, 0.9], 1 / 60, false);
+    expect(renderer.bandCount).toBe(12);
+  });
+
+  it("handles non-finite values in spring follower and metrics safely", () => {
+    const follower = new CapsuleSpringFollower(6);
+    follower.step([Number.NaN, Number.POSITIVE_INFINITY, 0.5], Number.NaN);
+    expect(follower.positions.every((v) => Number.isFinite(v))).toBe(true);
+
+    const metrics = CapsuleMetrics.centered(200, 100, 6);
+    expect(metrics.frame(0, Number.NaN).height).toBe(metrics.minHeight);
   });
 });

@@ -69,7 +69,9 @@ export class CapsuleMetrics {
    * Computes the frame of bar `index` given its normalized height in [0, 1].
    */
   public frame(index: number, normalizedHeight: number): CapsuleRect {
-    const value = Math.min(1.0, Math.max(0.0, normalizedHeight));
+    const value = Number.isFinite(normalizedHeight)
+      ? Math.min(1.0, Math.max(0.0, normalizedHeight))
+      : 0.0;
     const height = this.minHeight + (this.maxBarHeight - this.minHeight) * value;
     const width = this.barWidth * (1.0 + this.widthExpansion * value);
     const centerX =

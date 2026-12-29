@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Advisory / 私密报告安全问题
+    url: https://github.com/kmgcc/apple-like-waves/security/advisories/new
+    about: Please report security issues privately. / 请通过私密通道报告安全问题。
+  - name: Algorithm Spec / 算法说明
+    url: https://github.com/kmgcc/apple-like-waves/blob/main/docs/ALGORITHM.md
+    about: DSP pipeline, tuning vectors, and spring model details. / 查看频谱分析与弹簧动效说明。

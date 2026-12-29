@@ -2,17 +2,32 @@ import { CapsuleMetrics } from "./geometry.js";
 import { CapsuleSpringFollower, CapsuleSpringSolver } from "./spring.js";
 
 export interface CanvasRendererOptions {
+  /** Number of rendered capsule bars (default `6`). */
   bandCount?: number;
+  /** Solid fill color or per-bar color callback (default `"#ffffff"`). */
   color?: string | ((index: number, count: number) => string);
+  /**
+   * Optional cover artwork clipped into the capsule bars.
+   * For cross-origin images, load them with `crossOrigin = "anonymous"` so blurring can read pixel data.
+   */
   artwork?: CanvasImageSource | null;
+  /** Base capsule width in CSS pixels (default `4.0`). */
   capsuleWidth?: number;
+  /** Horizontal gap between capsules in CSS pixels (default `3.0`). */
   capsuleSpacing?: number;
+  /** Fractional width expansion at normalized height `1.0` (default `0.145`). */
   widthExpansion?: number;
+  /** Fraction of canvas height used at normalized height `1.0` (default `0.9`). */
   maxHeightRatio?: number;
+  /** Settling duration in seconds during playback (default `0.325`). */
   springDuration?: number;
+  /** Damping ratio during playback (default `0.83`). */
   springDamping?: number;
+  /** Settling duration in seconds while paused (default `0.6`). */
   pauseDuration?: number;
+  /** Damping ratio while paused (default `1.0`). */
   pauseDamping?: number;
+  /** Device pixel ratio override (defaults to `window.devicePixelRatio || 1`). */
   dpr?: number;
 }
 
@@ -37,6 +52,7 @@ export class AlwaveCanvasRenderer {
   private readonly playSolver: CapsuleSpringSolver;
   private readonly pauseSolver: CapsuleSpringSolver;
   private readonly follower: CapsuleSpringFollower;
+  private zeroTargets: number[];
 
   private cssWidth = 0;
   private cssHeight = 0;
@@ -49,7 +65,7 @@ export class AlwaveCanvasRenderer {
     }
     this.ctx = ctx;
 
-    this.bandCount = Math.max(1, options.bandCount ?? 6);
+    this.bandCount = Math.max(1, Math.floor(options.bandCount ?? 6));
     this.color = options.color ?? "#ffffff";
     this.capsuleWidth = options.capsuleWidth ?? 4.0;
     this.capsuleSpacing = options.capsuleSpacing ?? 3.0;
@@ -67,6 +83,7 @@ export class AlwaveCanvasRenderer {
     );
 
     this.follower = new CapsuleSpringFollower(this.bandCount, this.playSolver);
+    this.zeroTargets = new Array(this.bandCount).fill(0.0);
 
     if (options.artwork) {
       this.setArtwork(options.artwork);
@@ -83,10 +100,11 @@ export class AlwaveCanvasRenderer {
   }
 
   public setBandCount(count: number): void {
-    const n = Math.max(1, count);
+    const n = Math.max(1, Math.floor(Number.isFinite(count) ? count : 6));
     if (n !== this.bandCount) {
       this.bandCount = n;
       this.follower.setCount(n);
+      this.zeroTargets = new Array(n).fill(0.0);
     }
   }
 
@@ -94,9 +112,12 @@ export class AlwaveCanvasRenderer {
    * Dynamically updates spring settle duration and damping ratio for active playback.
    */
   public setSpringParameters(duration: number, dampingFraction: number): void {
-    const omega = 8.95 / Math.max(0.01, duration);
+    const safeDuration = Number.isFinite(duration) ? Math.max(0.01, duration) : 0.325;
+    const omega = 8.95 / safeDuration;
     this.playSolver.response = (2.0 * Math.PI) / omega;
-    this.playSolver.dampingFraction = Math.max(0.0, dampingFraction);
+    this.playSolver.dampingFraction = Number.isFinite(dampingFraction)
+      ? Math.max(0.0, dampingFraction)
+      : 0.83;
     if (this.isPlaying) {
       this.follower.solver = this.playSolver;
     }
@@ -106,9 +127,12 @@ export class AlwaveCanvasRenderer {
    * Dynamically updates pause collapse settle duration and damping ratio.
    */
   public setPauseParameters(duration: number, dampingFraction: number): void {
-    const omega = 8.95 / Math.max(0.01, duration);
+    const safeDuration = Number.isFinite(duration) ? Math.max(0.01, duration) : 0.6;
+    const omega = 8.95 / safeDuration;
     this.pauseSolver.response = (2.0 * Math.PI) / omega;
-    this.pauseSolver.dampingFraction = Math.max(0.0, dampingFraction);
+    this.pauseSolver.dampingFraction = Number.isFinite(dampingFraction)
+      ? Math.max(0.0, dampingFraction)
+      : 1.0;
     if (!this.isPlaying) {
       this.follower.solver = this.pauseSolver;
     }
@@ -121,6 +145,7 @@ export class AlwaveCanvasRenderer {
   /**
    * Sets blurred square cover artwork to be clipped into the capsule bars.
    * Passing `null` removes the artwork and restores solid `this.color` rendering.
+   * Cross-origin images must be loaded with `crossOrigin = "anonymous"` for pixel blurring.
    */
   public setArtwork(
     source: CanvasImageSource | null,
@@ -148,16 +173,23 @@ export class AlwaveCanvasRenderer {
 
     let sw = 0;
     let sh = 0;
-    const srcAny = source as any;
+    const srcAny = source as {
+      naturalWidth?: number;
+      naturalHeight?: number;
+      videoWidth?: number;
+      videoHeight?: number;
+      width?: number;
+      height?: number;
+    };
     if (typeof srcAny.naturalWidth === "number" && srcAny.naturalWidth > 0) {
       sw = srcAny.naturalWidth;
-      sh = srcAny.naturalHeight;
+      sh = srcAny.naturalHeight ?? srcAny.naturalWidth;
     } else if (typeof srcAny.videoWidth === "number" && srcAny.videoWidth > 0) {
       sw = srcAny.videoWidth;
-      sh = srcAny.videoHeight;
+      sh = srcAny.videoHeight ?? srcAny.videoWidth;
     } else if (typeof srcAny.width === "number" && srcAny.width > 0) {
       sw = srcAny.width;
-      sh = srcAny.height;
+      sh = srcAny.height ?? srcAny.width;
     }
     if (sw <= 0 || sh <= 0) {
       sw = size;
@@ -176,13 +208,13 @@ export class AlwaveCanvasRenderer {
       offCtx.putImageData(imgData, 0, 0);
       this.artworkCanvas = offscreen;
     } catch {
-      // In case getImageData fails (e.g. cross-origin restrictions or mocked canvas)
+      // Fallback when getImageData is unavailable (e.g., CORS-tainted image or mocked canvas)
       this.artworkCanvas = offscreen;
     }
   }
 
   /**
-   * Resizes canvas buffer dimensions to match display client size * dpr.
+   * Resizes canvas backing store to match display client size * dpr.
    */
   public resize(width?: number, height?: number): void {
     const w = width ?? (this.canvas.clientWidth || 300);
@@ -201,18 +233,15 @@ export class AlwaveCanvasRenderer {
   }
 
   /**
-   * Advances spring physics by dt and renders capsules to the canvas.
+   * Advances spring physics by `dt` seconds and renders capsules to the canvas.
    */
   public render(energyTargets: readonly number[], dt: number, isPlaying?: boolean): void {
     if (isPlaying !== undefined) {
       this.setPlaying(isPlaying);
     }
 
-    // When paused, collapse targets down to zero (dots) smoothly
-    const targets = this.isPlaying
-      ? energyTargets
-      : new Array(this.bandCount).fill(0.0);
-
+    // When paused, collapse targets down to zero (dots) smoothly without allocating
+    const targets = this.isPlaying ? energyTargets : this.zeroTargets;
     const positions = this.follower.step(targets, dt);
 
     const ctx = this.ctx;
@@ -380,4 +409,3 @@ function applyBoxBlur(imageData: ImageData, radius: number): void {
     data[i + 2] = Math.min(255, Math.max(20, data[i + 2]));
   }
 }
-

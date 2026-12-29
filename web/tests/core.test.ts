@@ -1,4 +1,7 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   DEFAULT_TUNING_PROFILE,
   BandLayout,
@@ -9,8 +12,13 @@ import {
   recommendedBandCount,
 } from "@apple-like-waves/core";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const specTuningPath = path.resolve(__dirname, "../../spec/default-tuning.json");
+
 describe("TuningProfile", () => {
-  it("has valid default parameters matching canonical spec", () => {
+  it("has valid default parameters matching canonical spec/default-tuning.json", () => {
+    const specJson = JSON.parse(fs.readFileSync(specTuningPath, "utf-8"));
+    expect(DEFAULT_TUNING_PROFILE).toEqual(specJson);
     expect(DEFAULT_TUNING_PROFILE.baseEdges.length).toBe(7);
     expect(DEFAULT_TUNING_PROFILE.gains.length).toBe(6);
     expect(DEFAULT_TUNING_PROFILE.exponents.length).toBe(6);
@@ -172,5 +180,76 @@ describe("recommendedBandCount", () => {
     expect(recommendedBandCount(196)).toBe(7);
     expect(recommendedBandCount(224)).toBe(8);
     expect(SpectrumAnalyzer.recommendedBandCount(252)).toBe(9);
+    expect(recommendedBandCount(Number.NaN)).toBe(6);
+  });
+});
+
+describe("Regression & edge cases", () => {
+  it("handles silence and sudden burst cleanly", () => {
+    const analyzer = createSpectrumAnalyzer({ bandCount: 12, sampleRate: 48000 });
+    const silence = new Float32Array(800);
+    for (let i = 0; i < 10; i++) {
+      analyzer.pushSamples(silence);
+      const out = analyzer.step(1 / 60);
+      expect(out.length).toBe(12);
+      expect(out.every((v) => v === 0)).toBe(true);
+    }
+
+    const burst = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      burst[i] = Math.sin((2 * Math.PI * 440 * i) / 48000);
+    }
+    analyzer.pushSamples(burst);
+    const peak = analyzer.step(1 / 60);
+    expect(peak.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true);
+    expect(Math.max(...peak)).toBeGreaterThan(0.5);
+
+    let lastMax = Math.max(...peak);
+    for (let i = 0; i < 15; i++) {
+      analyzer.pushSamples(silence);
+      lastMax = Math.max(...analyzer.step(1 / 60));
+    }
+    expect(lastMax).toBeLessThan(0.01);
+  });
+
+  it("sanitizes NaN/Infinity inputs and invalid options", () => {
+    const analyzer = createSpectrumAnalyzer({
+      bandCount: 2,
+      sampleRate: Number.NaN,
+      inputGain: Number.NaN,
+      reactivity: Number.POSITIVE_INFINITY,
+    });
+    expect(analyzer.bandCount).toBe(6);
+    expect(analyzer.sampleRate).toBe(48000);
+    expect(analyzer.inputGain).toBe(1.0);
+    expect(analyzer.reactivity).toBe(1.0);
+
+    analyzer.pushSamples([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0.5]);
+    const out = analyzer.step(Number.NaN);
+    expect(out.length).toBe(6);
+    expect(out.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true);
+
+    const badBinLayout = BandLayout.make(18, 0);
+    expect(badBinLayout.count).toBe(6);
+    expect(BandLayout.make(18, Number.NaN).count).toBe(6);
+  });
+
+  it("supports sample rates, varying dt, and clamped band counts", () => {
+    for (const requested of [-3, 0, 1, 4, 6, 7, 12, 18, 24, 36]) {
+      for (const sampleRate of [44100, 48000, 96000]) {
+        const analyzer = createSpectrumAnalyzer({ bandCount: requested, sampleRate });
+        expect(analyzer.bandCount).toBe(Math.max(6, requested));
+        const pcm = new Float32Array(1024);
+        for (let i = 0; i < pcm.length; i++) {
+          pcm[i] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / sampleRate);
+        }
+        analyzer.pushSamples(pcm);
+        for (const dt of [1 / 120, 1 / 60, 1 / 30, 0, -0.5, 10]) {
+          const out = analyzer.step(dt);
+          expect(out.length).toBe(analyzer.bandCount);
+          expect(out.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true);
+        }
+      }
+    }
   });
 });
