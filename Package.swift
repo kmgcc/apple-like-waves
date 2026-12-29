@@ -15,12 +15,14 @@ let package = Package(
     targets: [
         .target(
             name: "SpectrumCore",
-            path: "swift/Sources/SpectrumCore"
+            path: "swift/Sources/SpectrumCore",
+            resources: [.copy("PrivacyInfo.xcprivacy")]
         ),
         .target(
             name: "SpectrumUI",
             dependencies: ["SpectrumCore"],
-            path: "swift/Sources/SpectrumUI"
+            path: "swift/Sources/SpectrumUI",
+            resources: [.copy("PrivacyInfo.xcprivacy")]
         ),
         .testTarget(
             name: "SpectrumCoreTests",

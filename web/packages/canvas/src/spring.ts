@@ -6,8 +6,8 @@ export class CapsuleSpringSolver {
   public dampingFraction: number;
 
   constructor(response = 0.2282, dampingFraction = 0.83) {
-    this.response = Math.max(0.001, response);
-    this.dampingFraction = Math.max(0.0, dampingFraction);
+    this.response = Number.isFinite(response) ? Math.max(0.001, response) : 0.2282;
+    this.dampingFraction = Number.isFinite(dampingFraction) ? Math.max(0.0, dampingFraction) : 0.83;
   }
 
   /**
@@ -18,7 +18,8 @@ export class CapsuleSpringSolver {
     duration = 0.325,
     dampingFraction = 0.83
   ): CapsuleSpringSolver {
-    const omega = 8.95 / Math.max(0.01, duration);
+    const safeDuration = Number.isFinite(duration) ? Math.max(0.01, duration) : 0.325;
+    const omega = 8.95 / safeDuration;
     const response = (2.0 * Math.PI) / omega;
     return new CapsuleSpringSolver(response, dampingFraction);
   }
@@ -34,8 +35,20 @@ export class CapsuleSpringSolver {
     zeta: number,
     dt: number
   ): { position: number; velocity: number } {
-    if (omega <= 0.0 || dt <= 0.0) {
-      return { position, velocity };
+    if (
+      !Number.isFinite(position) ||
+      !Number.isFinite(velocity) ||
+      !Number.isFinite(target) ||
+      !Number.isFinite(omega) ||
+      !Number.isFinite(zeta) ||
+      !Number.isFinite(dt) ||
+      omega <= 0.0 ||
+      dt <= 0.0
+    ) {
+      return {
+        position: Number.isFinite(position) ? position : Number.isFinite(target) ? target : 0.0,
+        velocity: Number.isFinite(velocity) ? velocity : 0.0,
+      };
     }
 
     const d0 = position - target;
@@ -94,14 +107,14 @@ export class CapsuleSpringFollower {
     count = 6,
     solver: CapsuleSpringSolver = CapsuleSpringSolver.fromDuration(0.325, 0.83)
   ) {
-    this.count = Math.max(1, count);
+    this.count = Math.max(1, Math.floor(Number.isFinite(count) ? count : 6));
     this.solver = solver;
     this.positions = new Array(this.count).fill(0.0);
     this.velocities = new Array(this.count).fill(0.0);
   }
 
   public setCount(newCount: number): void {
-    const count = Math.max(1, newCount);
+    const count = Math.max(1, Math.floor(Number.isFinite(newCount) ? newCount : 6));
     if (count === this.count) return;
 
     const newPositions = new Array(count).fill(0.0);
@@ -121,25 +134,28 @@ export class CapsuleSpringFollower {
   /**
    * Advances the followers toward targets over duration dt.
    * Clamps dt <= 1/30s and sub-steps at 120 Hz (dt <= 1/120s) for numerical precision.
+   *
+   * Note: returns the internal `positions` array reused across calls.
    */
   public step(targets: readonly number[], rawDt: number): number[] {
-    // Clamp frame dt <= 1/30s to prevent huge jumps on tab switch / lag spikes
+    if (!Number.isFinite(rawDt)) return this.positions;
     const dt = Math.max(0.0, Math.min(rawDt, 1.0 / 30.0));
     if (dt <= 0.0) return this.positions;
 
     const omega = (2.0 * Math.PI) / Math.max(0.001, this.solver.response);
     const zeta = this.solver.dampingFraction;
     const maxStep = 1.0 / 120.0;
+    const limit = Math.min(this.count, targets.length);
     let remaining = dt;
 
     while (remaining > 0.0) {
       const stepDt = Math.min(remaining, maxStep);
-      const limit = Math.min(this.count, targets.length);
       for (let i = 0; i < limit; i++) {
+        const target = Number.isFinite(targets[i]) ? targets[i] : 0.0;
         const { position, velocity } = CapsuleSpringSolver.step(
           this.positions[i],
           this.velocities[i],
-          targets[i],
+          target,
           omega,
           zeta,
           stepDt
@@ -163,14 +179,16 @@ export class CapsuleSpringFollower {
   ): boolean {
     const limit = Math.min(this.count, targets.length);
     for (let i = 0; i < limit; i++) {
-      if (Math.abs(targets[i] - this.positions[i]) > positionEpsilon) return false;
+      const target = Number.isFinite(targets[i]) ? targets[i] : 0.0;
+      if (Math.abs(target - this.positions[i]) > positionEpsilon) return false;
       if (Math.abs(this.velocities[i]) > velocityEpsilon) return false;
     }
     return true;
   }
 
   public reset(to = 0.0): void {
-    this.positions.fill(to);
+    const safeTo = Number.isFinite(to) ? to : 0.0;
+    this.positions.fill(safeTo);
     this.velocities.fill(0.0);
   }
 }

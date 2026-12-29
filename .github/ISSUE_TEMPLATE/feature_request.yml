@@ -1,0 +1,36 @@
+name: Feature Request / 功能建议
+description: Suggest an improvement or API addition / 提出改进想法或新功能建议
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出建议（支持**中文或英文**）！
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Area / 涉及范围
+      options:
+        - Swift (SpectrumCore / SpectrumUI)
+        - Web (@apple-like-waves/core / canvas)
+        - Cross-platform / Algorithm
+        - Demo / Examples / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case / 场景与痛点
+      description: What are you trying to build or improve? / 你希望解决什么问题或改善什么体验？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / 预期方案
+      description: Any API sketch, design trade-off, or reference behavior / 可附 API 设想或参考效果
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context / 补充信息

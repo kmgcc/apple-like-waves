@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>apple-like-waves Minimal Web Example</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        gap: 16px;
+        background: #111;
+        color: #f5f5f5;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .stack {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+      }
+      canvas {
+        width: 240px;
+        height: 64px;
+      }
+      button {
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid #444;
+        background: #222;
+        color: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <canvas id="visualizer"></canvas>
+      <button id="toggle">Start Oscillator</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

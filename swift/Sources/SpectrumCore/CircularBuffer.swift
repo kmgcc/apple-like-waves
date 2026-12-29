@@ -1,56 +1,102 @@
 import Foundation
 
-/// Fixed-size circular ring buffer holding the most recent PCM audio samples.
+/// Fixed-size circular ring buffer holding the most recent mono PCM audio samples.
+///
+/// Non-finite sample values (`NaN`, `±Infinity`) are sanitized to `0.0` on write so
+/// downstream FFT and envelope state cannot be poisoned by malformed input.
 public struct CircularBuffer: Sendable {
+    /// Maximum number of samples retained by the buffer.
     public let capacity: Int
     private var buffer: [Float]
     private var writeIndex: Int = 0
     private var count: Int = 0
 
+    /// Creates a zero-initialized ring buffer with the given sample capacity.
     public init(capacity: Int = 2048) {
         self.capacity = max(1, capacity)
         self.buffer = [Float](repeating: 0.0, count: self.capacity)
     }
 
-    /// Pushes new audio samples into the buffer.
+    /// Appends new mono PCM samples from an array into the buffer.
     public mutating func push(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
-        for sample in samples {
-            buffer[writeIndex] = sample
-            writeIndex = (writeIndex + 1) % capacity
-            if count < capacity {
-                count += 1
-            }
-        }
+        samples.withUnsafeBufferPointer { push($0) }
     }
 
-    /// Returns the most recent `capacity` samples in chronological order (oldest to newest).
-    /// If fewer samples have been pushed, the oldest portion is zero-padded.
-    public func snapshot() -> [Float] {
-        var result = [Float](repeating: 0.0, count: capacity)
+    /// Appends new mono PCM samples from a contiguous buffer pointer without allocating.
+    public mutating func push(_ samples: UnsafeBufferPointer<Float>) {
+        let length = samples.count
+        guard length > 0 else { return }
+
+        if length >= capacity {
+            let start = length - capacity
+            for i in 0..<capacity {
+                let s = samples[start + i]
+                buffer[i] = s.isFinite ? s : 0.0
+            }
+            writeIndex = 0
+            count = capacity
+            return
+        }
+
+        for i in 0..<length {
+            let s = samples[i]
+            buffer[writeIndex] = s.isFinite ? s : 0.0
+            writeIndex += 1
+            if writeIndex == capacity {
+                writeIndex = 0
+            }
+        }
+        count = min(capacity, count + length)
+    }
+
+    /// Copies the most recent `capacity` samples in chronological order (oldest to newest)
+    /// into `output` without allocating. Zero-pads the leading region when under-filled.
+    ///
+    /// - Parameter output: Destination array. Resized to `capacity` only if its length differs.
+    public func copyLatest(into output: inout [Float]) {
+        if output.count != capacity {
+            output = [Float](repeating: 0.0, count: capacity)
+        }
         if count == 0 {
-            return result
+            for i in 0..<capacity {
+                output[i] = 0.0
+            }
+            return
         }
 
         if count < capacity {
-            // Buffer is not full yet: prefix remains zero, suffix contains samples from 0 to count-1
             let start = capacity - count
+            for i in 0..<start {
+                output[i] = 0.0
+            }
             for i in 0..<count {
-                result[start + i] = buffer[i]
+                output[start + i] = buffer[i]
             }
         } else {
-            // Buffer is full: oldest sample is at writeIndex
-            for i in 0..<capacity {
-                let idx = (writeIndex + i) % capacity
-                result[i] = buffer[idx]
+            let firstChunk = capacity - writeIndex
+            for i in 0..<firstChunk {
+                output[i] = buffer[writeIndex + i]
+            }
+            for i in 0..<writeIndex {
+                output[firstChunk + i] = buffer[i]
             }
         }
+    }
+
+    /// Returns a newly allocated snapshot of the most recent `capacity` samples in
+    /// chronological order (oldest to newest), zero-padded at the beginning if not yet full.
+    public func snapshot() -> [Float] {
+        var result = [Float](repeating: 0.0, count: capacity)
+        copyLatest(into: &result)
         return result
     }
 
-    /// Resets the buffer to all zeroes.
+    /// Resets the buffer contents and write cursor to zeroes.
     public mutating func clear() {
-        buffer = [Float](repeating: 0.0, count: capacity)
+        for i in 0..<capacity {
+            buffer[i] = 0.0
+        }
         writeIndex = 0
         count = 0
     }

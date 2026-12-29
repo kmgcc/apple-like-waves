@@ -53,7 +53,9 @@ export class RealFFT {
 
   /**
    * Computes Hann-windowed magnitude spectrum for `fftSize` input samples.
-   * Strictly aligned with Apple Accelerate vDSP outputs.
+   *
+   * Note: the returned `Float32Array` is reused across calls to avoid per-frame allocations.
+   * Copy it (`new Float32Array(mags)`) if you need to retain a snapshot across frames.
    */
   public computeMagnitudes(samples: Float32Array | number[]): Float32Array {
     if (samples.length < this.fftSize) {
@@ -71,7 +73,8 @@ export class RealFFT {
     // Apply Hann window and bit-reversal permutation (Float32 precision aligned with vDSP_vmul)
     for (let i = 0; i < n; i++) {
       const j = bitRev[i];
-      real[j] = Math.fround(samples[i] * win[i]);
+      const s = samples[i];
+      real[j] = Math.fround((Number.isFinite(s) ? s : 0.0) * win[i]);
       imag[j] = 0.0;
     }
 
@@ -117,22 +120,27 @@ export class RealFFT {
 
   /**
    * Accumulates magnitude spectrum into bands according to layout, multiplied by K = 2 * sqrt(8/3).
+   * Pass an optional preallocated `out` array of length `layout.count` to avoid per-frame allocations.
    */
   public static bands(
     mags: Float32Array | number[],
     binWidth: number,
     layout: BandLayout,
-    cleanAssignment = false
+    cleanAssignment = false,
+    out?: number[]
   ): number[] {
     const count = layout.count;
-    if (count <= 0 || mags.length === 0) return [];
+    const row = out && out.length === count ? out : new Array<number>(count);
+    row.fill(0.0);
+    if (count <= 0 || mags.length === 0 || layout.edges.length <= count) return row;
+
     const kFactor = 2.0 * Math.sqrt(8.0 / 3.0);
-    const row: number[] = new Array(count).fill(0.0);
     let band = 0;
 
     for (let k = 0; k < mags.length; k++) {
       const f = k * binWidth;
       const m = mags[k];
+      if (!Number.isFinite(m)) continue;
 
       if (cleanAssignment) {
         if (f < layout.edges[0] || f >= layout.edges[count]) continue;
@@ -151,7 +159,10 @@ export class RealFFT {
             band++;
           }
         }
-        row[band] += m / (hi - lo);
+        const span = hi - lo;
+        if (span > 0) {
+          row[band] += m / span;
+        }
       } else {
         row[band] += m;
       }
